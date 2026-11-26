@@ -2,8 +2,8 @@ class_name Builder
 extends Node2D
 ## 蓋東西：下面的按鈕（或按數字鍵 1～9）選要蓋什麼，滑鼠左鍵點格子蓋下去，右鍵拆掉（退一半的錢）。
 ## 左鍵點蓋好的塔＝升級。
-## 蓋在空地、沼澤上的塔會擋路，怪物會即時改路；但塔不能把路完全堵死。
-## 牆（block.tscn）可以被怪打破：怪會比較要繞路還是拆牆，所以可以用牆把路堵死。
+## 蓋在空地、沼澤上的塔和牆會影響路線；可破壞的塔、牆能把路堵住，怪物會拆開再走。
+## 特殊塔可以設定讓怪物直接通過。
 ## 高地、岩石本來就不能走，蓋在上面不影響怪的路。
 ## 蓋不了的格子會變紅，旁邊寫原因（會把路堵死、錢不夠……）。選塔的時候會先畫出射程。
 ##
@@ -38,6 +38,7 @@ const MAX_KEYS: int = 9
 	preload("res://examples/tower_defense/features/tower/slow_tower.tscn"),
 	preload("res://examples/tower_defense/features/tower/splash_tower.tscn"),
 	preload("res://examples/tower_defense/features/tower/multi_tower.tscn"),
+	preload("res://examples/tower_defense/features/tower/spike_tower.tscn"),
 ]
 
 ## 哪些地面可以蓋塔：TDMap.Ground 的 flags（地圖決定，用 set_rules() 改）
@@ -150,16 +151,19 @@ func why_not_upgrade(cell: Vector2i) -> String:
 
 ## 滑鼠移到蓋好的東西上：等級、升級價格；受傷的牆顯示血量
 func building_text(cell: Vector2i) -> String:
+	var tower: Tower = tower_at(cell)
+	if tower != null:
+		var health_text: String = "血量 %d/%d　" % [ceili(tower.health), ceili(tower.max_health)] if tower.health < tower.max_health else ""
+		if not tower.can_upgrade():
+			return health_text + why_not_upgrade(cell)
+		var text: String = "Lv%d → Lv%d　%d 元" % [tower.level, tower.level + 1, tower.upgrade_cost()]
+		if not why_not_upgrade(cell).is_empty():
+			text += "（錢不夠）"
+		return health_text + text
 	var wall: TDWall = buildings.get(cell) as TDWall
 	if wall != null:
 		return "牆 %d/%d" % [ceili(wall.health), ceili(wall.max_health)] if wall.breakable else "牆（打不壞）"
-	var tower: Tower = tower_at(cell)
-	if tower == null:
-		return ""
-	if not tower.can_upgrade():
-		return why_not_upgrade(cell)
-	var text: String = "Lv%d → Lv%d　%d 元" % [tower.level, tower.level + 1, tower.upgrade_cost()]
-	return text if why_not_upgrade(cell).is_empty() else text + "（錢不夠）"
+	return ""
 
 
 ## 換規則（MapLoader 讀地圖時呼叫）
@@ -226,9 +230,14 @@ func build(cell: Vector2i) -> bool:
 	node.add_to_group("buildings")
 	if node is TDWall:
 		(node as TDWall).broken.connect(_on_wall_broken.bind(cell))
+	elif node is Tower:
+		(node as Tower).broken.connect(_on_wall_broken.bind(cell))
 	if TDMap.is_walkable_ground(ground_at(cell)):                 # 空地、沼澤：怪會即時改路（高地、岩石本來就擋路）
-		if node is TDWall:
-			_grid.register_obstacle(node)                         # 牆：登記成障礙物（打得壞的話走得過去但很貴）
+		var tower: Tower = node as Tower
+		if tower != null and tower.enemy_passable:
+			pass
+		elif node is TDWall or tower != null:
+			_grid.register_obstacle(node)                         # 可破壞牆和塔：登記成有成本的尋路障礙
 			_grid.map_changed.emit()
 		else:
 			_grid.set_blocked(cell, true)                         # 塔：不能走
@@ -252,7 +261,11 @@ func _take_away(cell: Vector2i) -> void:
 	var node: Node2D = buildings[cell]
 	var walkable: bool = TDMap.is_walkable_ground(ground_at(cell))
 	buildings.erase(cell)
-	if walkable and node is TDWall:
+	var tower: Tower = node as Tower
+	if walkable and tower != null:
+		if not tower.enemy_passable:
+			_grid.unregister_obstacle(node)
+	elif walkable and node is TDWall:
 		_grid.unregister_obstacle(node)
 	elif walkable:
 		_grid.clear_blocked(cell)
@@ -295,6 +308,10 @@ func why_not(cell: Vector2i) -> String:
 			return "有怪站在上面"
 	if is_wall and _wall_sample.breakable:
 		return ""                                                 # 打得壞的牆：堵死也沒關係，怪會拆
+	if not is_wall:
+		var tower_sample: Tower = _samples[selected - 1]
+		if tower_sample.enemy_passable or tower_sample.breakable:
+			return ""                                             # 可通過或可拆的塔不會永久堵死路線
 	if not _block_cache.has(cell):
 		_block_cache[cell] = would_block(cell, starts, goals)
 	if _block_cache[cell]:
@@ -395,8 +412,9 @@ func _draw() -> void:
 		_draw_text(center + Vector2(20, -20), reason, Color(1, 0.75, 0.6))    # 紅格子旁邊寫原因
 	if selected > 0:
 		var sample: Tower = _samples[selected - 1]
-		draw_circle(center, sample.attack_range, Color(sample.color, 0.1))
-		draw_arc(center, sample.attack_range, 0.0, TAU, 48, Color(sample.color, 0.7), 2.0)
+		if sample.contact_damage_radius <= 0.0:
+			draw_circle(center, sample.attack_range, Color(sample.color, 0.1))
+			draw_arc(center, sample.attack_range, 0.0, TAU, 48, Color(sample.color, 0.7), 2.0)
 
 
 func _draw_text(at: Vector2, text: String, color: Color) -> void:

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/slow_tower.tscn" id="5_slow"]
 [ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/splash_tower.tscn" id="6_splash"]
 [ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/multi_tower.tscn" id="7_multi"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/spike_tower.tscn" id="8_spike"]
 
 [node name="bounce_test" unique_id=946112318 instance=ExtResource("1_base")]
 
@@ -14,7 +15,7 @@
 map = ExtResource("2_map")
 
 [node name="Builder" parent="." index="7" unique_id=268393953]
-tower_scenes = Array[PackedScene]([ExtResource("3_tower"), ExtResource("4_bounce"), ExtResource("5_slow"), ExtResource("6_splash"), ExtResource("7_multi")])
+tower_scenes = Array[PackedScene]([ExtResource("3_tower"), ExtResource("4_bounce"), ExtResource("5_slow"), ExtResource("6_splash"), ExtResource("7_multi"), ExtResource("8_spike")])
 
 [node name="Money" parent="HUD/Info" parent_id_path=PackedInt32Array(550098494) index="0" unique_id=906240245]
 text = "金錢 30"

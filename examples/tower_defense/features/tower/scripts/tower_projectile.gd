@@ -1,6 +1,6 @@
 class_name TowerProjectile
 extends Node2D
-## 砲塔發射的砲彈：沿飛行路線檢查牆（TDWall）與敵人（enemies）。
+## 砲塔發射的砲彈：沿飛行路線檢查建物、岩石與敵人（enemies）。
 ## 撞牆反應分為擋下消失（BLOCK）、反彈一次（BOUNCE_ONCE）、打壞牆（DAMAGE_WALL）。
 
 ## 撞到敵人時先扣血再發出此訊號，讓塔轉發 Tower.hit 給掛件
@@ -22,18 +22,21 @@ const WALL_HALF_SIZE: Vector2 = Vector2(16.0, 16.0)
 const MAX_BOUNCES: int = 1
 
 var _target: Node2D
+var _source_tower: Node2D
 var _damage: float = 1.0
 var _wall_response: int = WallResponse.BLOCK
 var _wall_damage: float = 0.0
 var _direction: Vector2 = Vector2.RIGHT
 var _bounces: int = 0
 var _last_bounced_wall: Node2D
+var _last_bounced_rock_cell: Vector2i = Vector2i(-1, -1)
 var _lifetime: float = 0.0
 
 
 ## 設定目標、傷害與撞牆反應
-func setup(target: Node2D, p_damage: float, p_wall_response: int = WallResponse.BLOCK, p_wall_damage: float = 0.0) -> void:
+func setup(target: Node2D, p_damage: float, p_wall_response: int = WallResponse.BLOCK, p_wall_damage: float = 0.0, source_tower: Node2D = null) -> void:
 	_target = target
+	_source_tower = source_tower
 	_damage = p_damage
 	_wall_response = p_wall_response
 	_wall_damage = p_wall_damage
@@ -76,7 +79,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 		if not wall_hit.is_empty():
-			var wall: Node2D = wall_hit["wall"] as Node2D
+			var wall: Node2D = wall_hit.get("wall") as Node2D
 			var hit_point: Vector2 = wall_hit["point"] as Vector2
 			var hit_normal: Vector2 = wall_hit["normal"] as Vector2
 			match _wall_response:
@@ -87,13 +90,15 @@ func _physics_process(delta: float) -> void:
 						return
 					_bounces += 1
 					_last_bounced_wall = wall
+					if bool(wall_hit.get("is_rock", false)):
+						_last_bounced_rock_cell = Vector2i(wall_hit["rock_cell"])
 					_direction = _direction.bounce(hit_normal).normalized()
 					global_position = hit_point + hit_normal * 0.5
 					remaining *= (1.0 - wall_t)
 					queue_redraw()
 					continue
 				WallResponse.DAMAGE_WALL:
-					if wall.has_method("damage_from_tower"):
+					if wall != null and wall.has_method("damage_from_tower"):
 						wall.call("damage_from_tower", _wall_damage)
 					global_position = hit_point
 					queue_free()
@@ -111,14 +116,50 @@ func _find_earliest_wall_hit(from_pos: Vector2, to_pos: Vector2) -> Dictionary:
 	var best: Dictionary = {}
 	var best_t: float = 2.0
 	for node: Node in get_tree().get_nodes_in_group("buildings"):
-		var wall: TDWall = node as TDWall
-		if wall == null or not is_instance_valid(wall) or wall.is_broken or wall == _last_bounced_wall:
+		var building: Node2D = node as Node2D
+		if building == null or not is_instance_valid(building) or building == _source_tower or building == _last_bounced_wall:
 			continue
-		var hit: Dictionary = _segment_aabb_hit(from_pos, to_pos, wall.global_position, WALL_HALF_SIZE)
+		var broken: Variant = building.get("is_broken")
+		if broken == null or bool(broken):
+			continue
+		var hit: Dictionary = _segment_aabb_hit(from_pos, to_pos, building.global_position, WALL_HALF_SIZE)
 		if not hit.is_empty() and float(hit["t"]) < best_t:
 			best_t = float(hit["t"])
 			best = hit
-			best["wall"] = wall
+			best["wall"] = building
+	var rock_hit: Dictionary = _find_earliest_rock_hit(from_pos, to_pos)
+	if not rock_hit.is_empty() and float(rock_hit["t"]) < best_t:
+		best = rock_hit
+	return best
+
+
+func _find_earliest_rock_hit(from_pos: Vector2, to_pos: Vector2) -> Dictionary:
+	var loader: Node2D = get_tree().get_first_node_in_group("map_loader") as Node2D
+	if loader == null:
+		return {}
+	var map: Resource = loader.get("map") as Resource
+	if map == null:
+		return {}
+	var from_local: Vector2 = loader.to_local(from_pos)
+	var to_local: Vector2 = loader.to_local(to_pos)
+	var first_cell: Vector2i = Vector2i(map.call("cell_at", Vector2(minf(from_local.x, to_local.x), minf(from_local.y, to_local.y))))
+	var last_cell: Vector2i = Vector2i(map.call("cell_at", Vector2(maxf(from_local.x, to_local.x), maxf(from_local.y, to_local.y))))
+	var map_size: Vector2i = Vector2i(map.get("size"))
+	var cell_size: Vector2 = Vector2(map.call("cell_center", Vector2i(1, 1))) - Vector2(map.call("cell_center", Vector2i.ZERO))
+	var best: Dictionary = {}
+	var best_t: float = 2.0
+	for y: int in range(maxi(first_cell.y, 0), mini(last_cell.y, map_size.y - 1) + 1):
+		for x: int in range(maxi(first_cell.x, 0), mini(last_cell.x, map_size.x - 1) + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			if cell == _last_bounced_rock_cell or not bool(map.call("is_rock", cell)):
+				continue
+			var center: Vector2 = loader.to_global(Vector2(map.call("cell_center", cell)))
+			var hit: Dictionary = _segment_aabb_hit(from_pos, to_pos, center, cell_size / 2.0)
+			if not hit.is_empty() and float(hit["t"]) < best_t:
+				best_t = float(hit["t"])
+				best = hit
+				best["is_rock"] = true
+				best["rock_cell"] = cell
 	return best
 
 

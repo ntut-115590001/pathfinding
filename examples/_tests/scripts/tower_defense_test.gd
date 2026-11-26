@@ -74,6 +74,7 @@ func _test_tower_defense() -> void:
 	await _test_td_upgrade()
 	await _test_td_enemy_traits()
 	await _test_td_towers_and_hud()
+	await _test_bounce_test_tower_options()
 	await _test_map_editor()
 	await _test_wave_page()
 	await _test_enemy_page()
@@ -230,11 +231,11 @@ func _test_td_upgrade() -> void:
 	click.position = builder.get_global_transform_with_canvas() * builder.to_local(grid.cell_center(cell))
 	builder._unhandled_input(click)
 	_expect(tower.level == 2 and money.score == 93, "左鍵點塔：升到 Lv2、扣 3 元（剩 %d）" % money.score)
-	_expect(is_equal_approx(tower.damage, 1.5) and is_equal_approx(tower.attack_range, 105.6) and is_equal_approx(tower.fire_interval, 0.5), "Lv2：傷害 ×1.5、射程 ×1.1、攻速不變")
+	_expect(is_equal_approx(tower.attack_damage, 1.5) and is_equal_approx(tower.attack_range, 105.6) and is_equal_approx(tower.fire_interval, 0.5), "Lv2：傷害 ×1.5、射程 ×1.1、攻速不變")
 	money.score = 3
 	_expect(not builder.upgrade(cell) and builder.why_not_upgrade(cell) == "錢不夠（升級要 4 元）" and builder.building_text(cell).ends_with("（錢不夠）") and tower.level == 2, "錢不夠：不能升（%s）" % builder.why_not_upgrade(cell))
 	money.score = 100
-	_expect(builder.upgrade(cell) and money.score == 96 and is_equal_approx(tower.damage, 2.25) and tower.spent == 11, "Lv3：扣 4 元、傷害 2.25、總共花 11 元")
+	_expect(builder.upgrade(cell) and money.score == 96 and is_equal_approx(tower.attack_damage, 2.25) and tower.spent == 11, "Lv3：扣 4 元、傷害 2.25、總共花 11 元")
 	_expect(not builder.upgrade(cell) and builder.building_text(cell) == "已經滿級（Lv3）" and money.score == 96, "滿級：不能再升、不扣錢")
 	builder.remove(cell)
 	_expect(money.score == 101, "拆掉：退總共花的一半（5 元）")
@@ -371,7 +372,7 @@ func _test_td_multi() -> void:
 		for base: Node2D in builder.goal_points():
 			reach_any = reach_any or grid.has_path(point.global_position, base.global_position)
 		others_reach = others_reach and reach_any
-	_expect(blocked_last and others_reach, "不能堵死：每個出怪口都還走得到基地")
+	_expect(not blocked_last and others_reach, "塔能堵路：塔可蓋在出怪口周圍、怪仍走得到基地")
 	var placed: Node2D = builder.buildings.values()[0]
 	_expect(placed.global_position == grid.cell_center(builder.buildings.keys()[0]), "蓋的東西就在點的那一格（以前會偏右下）")
 
@@ -433,7 +434,7 @@ func _test_td_towers_and_hud() -> void:
 	var money: ScoreDisplay = _level.get_node("HUD/Info/Money")
 	var grid: PathGrid = get_tree().get_first_node_in_group("path_grid")
 	var bar: HBoxContainer = _level.get_node("HUD/BuildBar")
-	_expect(bar.get_child_count() == builder.option_count() and builder.option_count() == 5, "下面的按鈕：牆＋4 種塔")
+	_expect(bar.get_child_count() == builder.option_count() and builder.option_count() == 6, "下面的按鈕：牆＋5 種塔")
 	(bar.get_child(2) as Button).pressed.emit()
 	_expect(builder.selected == 2 and builder.cost_of(2) == 6, "按「緩速塔」：選到、6 元")
 	money.score = 100
@@ -531,6 +532,15 @@ func _test_td_towers_and_hud() -> void:
 	speed_button.pressed.emit()
 	_expect(Engine.time_scale == 1.0, "倍速：3× 再按回到 1×")
 	Engine.time_scale = TIME_SCALE
+
+
+func _test_bounce_test_tower_options() -> void:
+	await _load("res://examples/tower_defense/levels/bounce_test.tscn")
+	var builder: Builder = _level.get_node("Builder")
+	var bar: HBoxContainer = _level.get_node("HUD/BuildBar")
+	await _frames(2)
+	_expect(builder.options().has(6) and builder.option_label(6) == "地刺塔 5 元", "彈跳測試關卡：有地刺塔選項")
+	_expect(bar.get_child_count() == builder.option_count() and (bar.get_child(6) as Button).text.begins_with("7 地刺塔"), "彈跳測試關卡：按鈕有顯示地刺塔")
 
 
 ## 地圖編輯器：畫、擦、放出怪口、存檔、讀檔
@@ -674,7 +684,7 @@ func _test_map_editor() -> void:
 	_expect(get_tree().current_scene != play and loader.is_test_play and play.get_parent() == editor, "試玩的關卡放在編輯器底下")
 	_expect(not (editor.get("_ui") as CanvasLayer).visible and (editor.get("_stop_button") as Button).visible, "試玩時：編輯的介面藏起來、出現「停止試玩」")
 	_expect(GameFlow.is_pause_enabled(), "試玩時：有暫停選單")
-	_expect(builder.tower_ground == map.tower_ground and not builder.has_walls() and builder.options() == [1, 2, 3, 4], "地圖的規則交給 Builder：高地和岩石可以蓋塔、沒有牆")
+	_expect(builder.tower_ground == map.tower_ground and not builder.has_walls() and builder.options() == [1, 2, 3, 4, 5], "地圖的規則交給 Builder：高地和岩石可以蓋塔、沒有牆")
 	(play.get_node("HUD/Info/Money") as ScoreDisplay).score = 100
 	var high_cell: Vector2i = grid.cell_of(loader.to_global(map.cell_center(Vector2i(10, 2))))
 	var floor_cell: Vector2i = grid.cell_of(loader.to_global(map.cell_center(Vector2i(10, 8))))
@@ -737,7 +747,7 @@ func _test_td_build_rules() -> void:
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(-1, 1), Vector2i(-1, 0)]:
 		if grid.is_cell_walkable(start + d) and not builder.build(start + d):
 			reason = builder.why_not(start + d)
-	_expect(reason == "會把路堵死：怪會走不到基地", "用塔把出怪口圍起來：最後一格說明會堵死（%s）" % reason)
+	_expect(reason.is_empty(), "用塔把出怪口圍起來：最後一座塔不會因堵路被拒絕（%s）" % reason)
 
 	MapLoader.test_map = load("res://examples/tower_defense/maps/fixed_route.tres").duplicate(true)
 	await _load_td()
@@ -746,7 +756,7 @@ func _test_td_build_rules() -> void:
 	spawner = _level.get_node("Spawner")
 	var bar: HBoxContainer = _level.get_node("HUD/BuildBar")
 	await _frames(2)
-	_expect(not builder.has_walls() and builder.tower_ground == 1 << TDMap.Ground.HIGH and bar.get_child_count() == 4, "固定路線地圖：沒有牆的按鈕、塔只能蓋高地")
+	_expect(not builder.has_walls() and builder.tower_ground == 1 << TDMap.Ground.HIGH and bar.get_child_count() == 5, "固定路線地圖：沒有牆的按鈕、塔只能蓋高地")
 	var bases: Array[Node2D] = builder.goal_points()
 	var path: PackedVector2Array = grid.find_path(spawner.global_position, bases[0].global_position)
 	_expect(not path.is_empty() and grid.cell_of(path[path.size() - 1]) == grid.cell_of(bases[0].global_position), "固定路線地圖：怪走得到基地")

@@ -1,12 +1,14 @@
 @tool
 class_name Tower
 extends Node2D
-## 塔：每隔一段時間打範圍內的敵人（group「enemies」，要有 damage()），先打誰看 Target Priority。塔本身也擋路。
+## 塔：有血量，可被怪物拆除；每隔一段時間攻擊範圍內的敵人。
 ## 滑鼠移到塔上會顯示射程。
 ##
 ## 想做別種塔：把「砲塔掛件」（tower_traits/）拖到塔底下，例如緩速、範圍傷害、多重射擊，可以掛好幾個。
 ## 範例裡的緩速塔、範圍塔、連射塔就是「塔＋掛件」（tower/ 資料夾裡的 slow_tower、splash_tower、multi_tower）。
 
+signal broken()
+signal obstacle_changed()
 ## 打到敵人了（掛件用：緩速、範圍傷害……）
 signal hit(enemy: Node2D, damage: float)
 ## 升級了（掛件也可以接這個，讓自己的數字跟著變）
@@ -14,6 +16,20 @@ signal upgraded(level: int)
 
 ## 先打誰
 enum Priority { NEAREST, CLOSEST_TO_BASE, MOST_HEALTH, LEAST_HEALTH }
+
+## 可以被怪物拆除
+@export var breakable: bool = true
+## 血量
+@export_range(1, 1000, 1) var max_health: float = 6.0
+## 拆塔等於多走幾格；越大越願意繞路
+@export_range(1, 100, 1) var break_cost: float = 12.0
+## 尋路地圖讀的：可拆物件可以走過去，但成本較高
+var blocks_path: bool:
+	get: return not breakable
+var path_cost: float:
+	get: return break_cost
+var is_broken: bool = false
+var health: float = 0.0
 
 ## 名字（下面的按鈕上顯示的字）
 @export var display_name: String = "塔"
@@ -24,8 +40,8 @@ enum Priority { NEAREST, CLOSEST_TO_BASE, MOST_HEALTH, LEAST_HEALTH }
 	set(value):
 		attack_range = value
 		queue_redraw()
-## 一次打多少血
-@export_range(0.5, 50, 0.5) var damage: float = 1.0
+## 一次攻擊造成多少傷害
+@export_range(0.0, 50, 0.5) var attack_damage: float = 1.0
 ## 隔幾秒打一次
 @export_range(0.1, 5.0, 0.1, "suffix:秒") var fire_interval: float = 0.5
 ## 範圍內有好幾隻時先打誰（最接近基地：剩下的路最短的那隻）
@@ -71,10 +87,24 @@ var targets_per_shot: int = 1
 ## 顯示射程（滑鼠移到塔上、或蓋塔前預覽時）
 var show_range: bool = false
 
+@export_group("特殊效果")
+## 怪物可直接走過這座塔，不會把它登記成尋路障礙
+@export var enemy_passable: bool = false
+## 接觸傷害半徑；怪物進入時受傷，不發射砲彈
+@export_range(0.0, 64.0, 1.0, "suffix:px") var contact_damage_radius: float = 0.0
+## 範圍緩速半徑；0 代表沒有範圍效果
+@export_range(0.0, 400.0, 8.0, "suffix:px") var slow_radius: float = 0.0
+## 範圍內怪物的速度倍率
+@export_range(0.1, 1.0, 0.05) var slow_factor: float = 0.5
+## 範圍緩速持續時間
+@export_range(0.1, 10.0, 0.1, "suffix:秒") var slow_duration: float = 0.5
+
 var _cooldown: float = 0.0
+var _slow_cooldown: float = 0.0
 
 
 func _ready() -> void:
+	health = max_health
 	spent = cost
 	_value = float(cost)
 
@@ -101,7 +131,7 @@ func upgrade() -> bool:
 	spent += upgrade_cost()
 	_value *= power_per_level()
 	level += 1
-	damage *= damage_per_level
+	attack_damage *= damage_per_level
 	attack_range *= range_per_level
 	fire_interval /= speed_per_level
 	upgraded.emit(level)
@@ -110,7 +140,21 @@ func upgrade() -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or is_broken:
+		return
+	show_range = contact_damage_radius <= 0.0 and global_position.distance_to(get_global_mouse_position()) <= 16.0
+	if slow_radius > 0.0:
+		_slow_cooldown -= delta
+		if _slow_cooldown <= 0.0:
+			_apply_slow_aura()
+			_slow_cooldown = 0.25
+		queue_redraw()
+		return
+	if contact_damage_radius > 0.0:
+		_cooldown -= delta
+		if _cooldown <= 0.0 and _damage_enemies_on_contact():
+			_cooldown = fire_interval
+		queue_redraw()
 		return
 	_cooldown -= delta
 	if _cooldown <= 0.0:
@@ -119,8 +163,50 @@ func _physics_process(delta: float) -> void:
 			for enemy: Node2D in enemies:
 				_fire_at(enemy)
 			_cooldown = fire_interval
-	show_range = global_position.distance_to(get_global_mouse_position()) <= 16.0
 	queue_redraw()
+
+
+func _apply_slow_aura() -> void:
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
+		var enemy: Node2D = node as Node2D
+		if enemy == null or not enemy.has_method("slow") or _is_dead(enemy):
+			continue
+		if global_position.distance_squared_to(enemy.global_position) <= slow_radius * slow_radius:
+			enemy.call("slow", slow_factor, slow_duration)
+
+
+func _damage_enemies_on_contact() -> bool:
+	var hit_enemy: bool = false
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
+		var enemy: Node2D = node as Node2D
+		if enemy == null or not enemy.has_method("damage") or _is_dead(enemy):
+			continue
+		var enemy_radius_val: Variant = enemy.get("radius")
+		var hit_radius: float = contact_damage_radius + (float(enemy_radius_val) if enemy_radius_val != null else 10.0)
+		if global_position.distance_squared_to(enemy.global_position) > hit_radius * hit_radius:
+			continue
+		enemy.call("damage", attack_damage)
+		hit.emit(enemy, attack_damage)
+		hit_enemy = true
+	return hit_enemy
+
+
+func damage(amount: float) -> void:
+	if is_broken or not breakable:
+		return
+	health = maxf(health - amount, 0.0)
+	queue_redraw()
+	if health <= 0.0:
+		is_broken = true
+		broken.emit()
+
+
+func damage_from_tower(amount: float) -> void:
+	damage(amount)
+
+
+func health_ratio() -> float:
+	return clampf(health / max_health, 0.0, 1.0)
 
 
 ## 發射一顆砲彈朝向目標
@@ -134,7 +220,7 @@ func _fire_at(enemy: Node2D) -> void:
 	container.add_child(projectile)
 	projectile.global_position = global_position
 	projectile.enemy_hit.connect(_on_projectile_enemy_hit)
-	projectile.setup(enemy, damage, wall_response, wall_damage)
+	projectile.setup(enemy, attack_damage, wall_response, wall_damage, self)
 
 
 func _on_projectile_enemy_hit(enemy: Node2D, hit_damage: float) -> void:
@@ -183,6 +269,9 @@ func _draw() -> void:
 	draw_rect(Rect2(-14, -14, 28, 28), color.darkened(0.5))
 	draw_circle(Vector2.ZERO, 9.0, color)
 	draw_circle(Vector2.ZERO, 4.0, color.lightened(0.4))
+	if health < max_health and health > 0.0:
+		draw_rect(Rect2(-13, -18, 26, 3), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(-13, -18, 26 * health_ratio(), 3), Color("4ab86a").lerp(Color("d94a4a"), 1.0 - health_ratio()))
 	if wall_response == TowerProjectile.WallResponse.BOUNCE_ONCE:
 		draw_arc(Vector2.ZERO, 6.5, 0.0, TAU, 16, Color(0.85, 1.0, 0.95, 0.85), 1.5)
 	elif wall_response == TowerProjectile.WallResponse.DAMAGE_WALL:
@@ -190,6 +279,11 @@ func _draw() -> void:
 	if level > 1:
 		for i: int in level:                                      # 等級：幾級就幾個小點
 			draw_circle(Vector2((i - (level - 1) / 2.0) * 5.0, 15.5), 2.0, Color("ffd75e"))
-	if show_range or Engine.is_editor_hint():
-		draw_circle(Vector2.ZERO, attack_range, Color(color, 0.12))
-		draw_arc(Vector2.ZERO, attack_range, 0.0, TAU, 48, Color(color, 0.7), 2.0)
+	if contact_damage_radius <= 0.0 and (show_range or Engine.is_editor_hint()):
+		var visible_range: float = attack_range
+		if slow_radius > 0.0:
+			visible_range = slow_radius
+		elif contact_damage_radius > 0.0:
+			visible_range = contact_damage_radius
+		draw_circle(Vector2.ZERO, visible_range, Color(color, 0.12))
+		draw_arc(Vector2.ZERO, visible_range, 0.0, TAU, 48, Color(color, 0.7), 2.0)
