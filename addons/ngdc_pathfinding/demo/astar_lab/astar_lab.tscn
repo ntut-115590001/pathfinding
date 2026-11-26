@@ -1,0 +1,348 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_pathfinding/demo/astar_lab/scripts/astar_lab.gd" id="1_script"]
+
+[ext_resource type="Script" path="res://addons/ngdc_pathfinding/demo/astar_lab/scripts/lab_walkers.gd" id="2_walkers"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 22.0
+content_margin_top = 16.0
+content_margin_right = 22.0
+content_margin_bottom = 16.0
+bg_color = Color(0.16, 0.17, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="AStarLab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.11, 0.11, 0.13, 1)
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 888.0
+offset_bottom = 60.0
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 33
+text = "A* 實驗室"
+
+[node name="PresetOption" type="OptionButton" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="ClearButton" type="Button" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "清空"
+
+[node name="BrushTitle" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "畫筆"
+
+[node name="BrushOption" type="OptionButton" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="SwampLabel" type="Label" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(136, 0)
+theme_override_font_sizes/font_size = 22
+text = "沼澤成本 3"
+
+[node name="SwampSlider" type="HSlider" parent="TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(120, 0)
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 10.0
+value = 3.0
+tick_count = 10
+ticks_on_borders = true
+
+[node name="GridView" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 68.0
+offset_right = 888.0
+offset_bottom = 644.0
+
+[node name="Walkers" type="Control" parent="GridView"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_walkers")
+
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 656.0
+offset_right = 640.0
+offset_bottom = 706.0
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 22
+text = "左鍵畫牆／沼澤、右鍵擦掉；拖曳綠色起點、紅色終點
+藍＝待探索　黃＝已探索　紫框＝下一格　紅線＝路徑"
+
+[node name="RecordPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 24.0
+offset_top = 68.0
+offset_right = 888.0
+offset_bottom = 644.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="RecordPanel"]
+layout_mode = 2
+
+[node name="TopRow" type="HBoxContainer" parent="RecordPanel/VBox"]
+layout_mode = 2
+
+[node name="RecordTitle" type="Label" parent="RecordPanel/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "紀錄表"
+
+[node name="RecordClearButton" type="Button" parent="RecordPanel/VBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "清空紀錄"
+
+[node name="RecordCloseButton" type="Button" parent="RecordPanel/VBox/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "關閉"
+
+[node name="Scroll" type="ScrollContainer" parent="RecordPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RecordGrid" type="GridContainer" parent="RecordPanel/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 8
+
+[node name="SaveRow" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 664.0
+offset_top = 658.0
+offset_right = 888.0
+offset_bottom = 700.0
+
+[node name="SlotOption" type="OptionButton" parent="SaveRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="SaveButton" type="Button" parent="SaveRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "存"
+
+[node name="LoadButton" type="Button" parent="SaveRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "讀"
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 908.0
+offset_top = 14.0
+offset_right = 1262.0
+offset_bottom = 706.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AlgorithmOption" type="OptionButton" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="WeightLabel" type="Label" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "估計權重：1.0"
+
+[node name="WeightSlider" type="HSlider" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 5.0
+step = 0.5
+value = 1.0
+tick_count = 11
+ticks_on_borders = true
+
+[node name="DiagonalRow" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="DiagonalCheck" type="CheckBox" parent="Panel/VBox/DiagonalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "允許斜走"
+
+[node name="CornerCheck" type="CheckBox" parent="Panel/VBox/DiagonalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+disabled = true
+text = "可以穿牆角"
+
+[node name="ScoresOption" type="OptionButton" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="ArrowsCheck" type="CheckBox" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "顯示從哪來的箭頭"
+
+[node name="PlayRow" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="StepButton" type="Button" parent="Panel/VBox/PlayRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "逐步"
+
+[node name="PlayButton" type="Button" parent="Panel/VBox/PlayRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+text = "自動播放"
+
+[node name="ResetButton" type="Button" parent="Panel/VBox/PlayRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "重來"
+
+[node name="SpeedLabel" type="Label" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "速度：每秒 10 步"
+
+[node name="SpeedSlider" type="HSlider" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 60.0
+value = 10.0
+
+[node name="Stats" type="Label" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 88)
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+text = "探索了 0 格"
+
+[node name="Tabs" type="TabContainer" parent="Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="CellInfo" type="Label" parent="Panel/VBox/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+text = "滑鼠停在格子上，
+看它的分數怎麼算"
+
+[node name="Walk" type="VBoxContainer" parent="Panel/VBox/Tabs"]
+layout_mode = 2
+visible = false
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/VBox/Tabs/Walk"]
+layout_mode = 2
+
+[node name="WalkButton" type="Button" parent="Panel/VBox/Tabs/Walk/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "走走看"
+
+[node name="RaceButton" type="Button" parent="Panel/VBox/Tabs/Walk/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+tooltip_text = "權重 0、1、5 三隻一起出發"
+text = "比賽"
+
+[node name="RecordButton" type="Button" parent="Panel/VBox/Tabs/Walk/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "紀錄 0"
+
+[node name="WalkLabel" type="Label" parent="Panel/VBox/Tabs/Walk"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="Ranking" type="GridContainer" parent="Panel/VBox/Tabs/Walk"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 6
+theme_override_constants/v_separation = 0
