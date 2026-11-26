@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ucwjpavanx2n"]
 
-[ext_resource type="Script" path="res://core/screens/scripts/title_screen.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b4gunanwmvlt8" path="res://core/screens/scripts/title_screen.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://core/screens/settings_panel.tscn" id="2_settings"]
 
-[node name="TitleScreen" type="Control"]
+[node name="TitleScreen" type="Control" unique_id=2126173700]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BackgroundColor" type="ColorRect" parent="."]
+[node name="BackgroundColor" type="ColorRect" parent="." unique_id=723067640]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +21,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.11, 0.11, 0.14, 1)
 
-[node name="BackgroundImage" type="TextureRect" parent="."]
+[node name="BackgroundImage" type="TextureRect" parent="." unique_id=1560861903]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,7 +31,7 @@ grow_vertical = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=1702937524]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -43,12 +43,12 @@ theme_override_constants/margin_top = 44
 theme_override_constants/margin_right = 44
 theme_override_constants/margin_bottom = 44
 
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=1322552611]
 layout_mode = 2
 theme_override_constants/separation = 33
 alignment = 1
 
-[node name="GameName" type="Label" parent="Margin/VBox"]
+[node name="GameName" type="Label" parent="Margin/VBox" unique_id=1939172178]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 66
@@ -56,7 +56,7 @@ text = "遊戲名稱"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Tagline" type="Label" parent="Margin/VBox"]
+[node name="Tagline" type="Label" parent="Margin/VBox" unique_id=670114471]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.7)
@@ -65,40 +65,40 @@ text = "一句話：經典玩法＋一個變化"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Buttons" type="VBoxContainer" parent="Margin/VBox"]
+[node name="Buttons" type="VBoxContainer" parent="Margin/VBox" unique_id=434582145]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 11
 
-[node name="StartButton" type="Button" parent="Margin/VBox/Buttons"]
+[node name="StartButton" type="Button" parent="Margin/VBox/Buttons" unique_id=371511621]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 33
 text = "開始遊戲"
 
-[node name="SettingsButton" type="Button" parent="Margin/VBox/Buttons"]
+[node name="SettingsButton" type="Button" parent="Margin/VBox/Buttons" unique_id=90645220]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 33
 text = "設定"
 
-[node name="CreditsButton" type="Button" parent="Margin/VBox/Buttons"]
+[node name="CreditsButton" type="Button" parent="Margin/VBox/Buttons" unique_id=994135481]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 33
 text = "製作名單"
 
-[node name="QuitButton" type="Button" parent="Margin/VBox/Buttons"]
+[node name="QuitButton" type="Button" parent="Margin/VBox/Buttons" unique_id=1778928399]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 33
 text = "離開遊戲"
 
-[node name="MessageLabel" type="Label" parent="Margin/VBox"]
+[node name="MessageLabel" type="Label" parent="Margin/VBox" unique_id=207052294]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -108,7 +108,7 @@ text = "（提示文字）"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="SettingsPanel" parent="." instance=ExtResource("2_settings")]
+[node name="SettingsPanel" parent="." unique_id=411683645 instance=ExtResource("2_settings")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
