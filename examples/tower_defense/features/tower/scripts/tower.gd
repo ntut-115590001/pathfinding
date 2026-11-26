@@ -36,6 +36,17 @@ enum Priority { NEAREST, CLOSEST_TO_BASE, MOST_HEALTH, LEAST_HEALTH }
 		color = value
 		queue_redraw()
 
+@export_group("砲彈")
+## 發射的砲彈場景
+@export var projectile_scene: PackedScene = preload("res://examples/tower_defense/features/tower/projectile.tscn")
+## 砲彈撞到牆時的反應
+@export_enum("擋下消失", "反彈一次", "打壞牆") var wall_response: int = TowerProjectile.WallResponse.BLOCK:
+	set(value):
+		wall_response = value
+		queue_redraw()
+## 砲彈對牆的傷害（「打壞牆」時生效）
+@export_range(0.0, 100.0, 0.5) var wall_damage: float = 0.0
+
 @export_group("升級")
 ## 最高等級（1＝不能升級）
 @export_range(1, 10, 1) var max_level: int = 3
@@ -61,9 +72,6 @@ var targets_per_shot: int = 1
 var show_range: bool = false
 
 var _cooldown: float = 0.0
-## 剛剛打的位置（畫子彈線用）、還要畫幾秒
-var _shots: PackedVector2Array = PackedVector2Array()
-var _shot_time: float = 0.0
 
 
 func _ready() -> void:
@@ -105,19 +113,32 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_cooldown -= delta
-	_shot_time -= delta
 	if _cooldown <= 0.0:
 		var enemies: Array[Node2D] = pick_targets(targets_per_shot)
 		if not enemies.is_empty():
-			_shots.clear()
 			for enemy: Node2D in enemies:
-				_shots.append(enemy.global_position)
-				enemy.call("damage", damage)
-				hit.emit(enemy, damage)
-			_shot_time = 0.1
+				_fire_at(enemy)
 			_cooldown = fire_interval
 	show_range = global_position.distance_to(get_global_mouse_position()) <= 16.0
 	queue_redraw()
+
+
+## 發射一顆砲彈朝向目標
+func _fire_at(enemy: Node2D) -> void:
+	if projectile_scene == null:
+		return
+	var projectile: TowerProjectile = projectile_scene.instantiate() as TowerProjectile
+	if projectile == null:
+		return
+	var container: Node = get_parent() if get_parent() != null else self
+	container.add_child(projectile)
+	projectile.global_position = global_position
+	projectile.enemy_hit.connect(_on_projectile_enemy_hit)
+	projectile.setup(enemy, damage, wall_response, wall_damage)
+
+
+func _on_projectile_enemy_hit(enemy: Node2D, hit_damage: float) -> void:
+	hit.emit(enemy, hit_damage)
 
 
 ## 範圍內要打的 count 隻敵人（照 Target Priority 排，先打的在前面；一樣的話打近的）
@@ -162,12 +183,13 @@ func _draw() -> void:
 	draw_rect(Rect2(-14, -14, 28, 28), color.darkened(0.5))
 	draw_circle(Vector2.ZERO, 9.0, color)
 	draw_circle(Vector2.ZERO, 4.0, color.lightened(0.4))
+	if wall_response == TowerProjectile.WallResponse.BOUNCE_ONCE:
+		draw_arc(Vector2.ZERO, 6.5, 0.0, TAU, 16, Color(0.85, 1.0, 0.95, 0.85), 1.5)
+	elif wall_response == TowerProjectile.WallResponse.DAMAGE_WALL:
+		draw_arc(Vector2.ZERO, 6.5, 0.0, TAU, 16, Color(1.0, 0.65, 0.35, 0.9), 1.8)
 	if level > 1:
 		for i: int in level:                                      # 等級：幾級就幾個小點
 			draw_circle(Vector2((i - (level - 1) / 2.0) * 5.0, 15.5), 2.0, Color("ffd75e"))
 	if show_range or Engine.is_editor_hint():
 		draw_circle(Vector2.ZERO, attack_range, Color(color, 0.12))
 		draw_arc(Vector2.ZERO, attack_range, 0.0, TAU, 48, Color(color, 0.7), 2.0)
-	if _shot_time > 0.0:
-		for at: Vector2 in _shots:
-			draw_line(Vector2.ZERO, to_local(at), Color(1, 1, 0.6), 2.0)

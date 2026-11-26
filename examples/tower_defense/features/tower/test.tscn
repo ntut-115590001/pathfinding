@@ -1,0 +1,172 @@
+[gd_scene format=3 uid="uid://4xqa7qcdf67k"]
+
+[ext_resource type="Script" uid="uid://cn57tm6l84qlj" path="res://examples/tower_defense/features/tower/scripts/test_tower_projectiles.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/tower.tscn" id="2_tower"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/bounce_tower.tscn" id="3_bounce"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/slow_tower.tscn" id="4_slow"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/tower/splash_tower.tscn" id="5_splash"]
+[ext_resource type="PackedScene" path="res://examples/tower_defense/features/builder/block.tscn" id="6_block"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_pathfinding/spawner/walker.tscn" id="7_walker"]
+
+[node name="TowerProjectileTest" type="Node2D" unique_id=443455548]
+script = ExtResource("1_test")
+
+[node name="Q1Normal" type="Node2D" parent="." unique_id=530695532]
+
+[node name="NormalTower" parent="Q1Normal" unique_id=323951616 instance=ExtResource("2_tower")]
+position = Vector2(120, 180)
+attack_range = 240.0
+damage = 2.0
+fire_interval = 0.7
+
+[node name="BlockWall" parent="Q1Normal" unique_id=799882915 instance=ExtResource("6_block")]
+position = Vector2(220, 180)
+
+[node name="BlockedEnemy" parent="Q1Normal" unique_id=1415197807 instance=ExtResource("7_walker")]
+position = Vector2(310, 180)
+speed = 0.0
+max_health = 50.0
+
+[node name="Q2Bounce" type="Node2D" parent="." unique_id=120264561]
+
+[node name="BounceTower" parent="Q2Bounce" unique_id=409200731 instance=ExtResource("3_bounce")]
+position = Vector2(760, 220)
+attack_range = 240.0
+damage = 2.0
+target_priority = 2
+
+[node name="BounceWall" parent="Q2Bounce" unique_id=217470119 instance=ExtResource("6_block")]
+position = Vector2(840, 164)
+
+[node name="BaitEnemy" parent="Q2Bounce" unique_id=2024349871 instance=ExtResource("7_walker")]
+position = Vector2(960, 120)
+speed = 0.0
+max_health = 100.0
+color = Color(0.55, 0.55, 0.7, 1)
+
+[node name="BounceTarget" parent="Q2Bounce" unique_id=200486492 instance=ExtResource("7_walker")]
+position = Vector2(960, 240)
+speed = 0.0
+max_health = 20.0
+
+[node name="Q3Limit" type="Node2D" parent="." unique_id=1396219140]
+
+[node name="DoubleWallTower" parent="Q3Limit" unique_id=604854517 instance=ExtResource("3_bounce")]
+position = Vector2(120, 560)
+attack_range = 240.0
+damage = 2.0
+target_priority = 2
+
+[node name="FirstWall" parent="Q3Limit" unique_id=1381452131 instance=ExtResource("6_block")]
+position = Vector2(200, 504)
+
+[node name="SecondWall" parent="Q3Limit" unique_id=1058961075 instance=ExtResource("6_block")]
+position = Vector2(280, 560)
+
+[node name="DoubleBait" parent="Q3Limit" unique_id=479537385 instance=ExtResource("7_walker")]
+position = Vector2(320, 460)
+speed = 0.0
+max_health = 100.0
+color = Color(0.55, 0.55, 0.7, 1)
+
+[node name="ProtectedEnemy" parent="Q3Limit" unique_id=2000935571 instance=ExtResource("7_walker")]
+position = Vector2(340, 590)
+speed = 0.0
+max_health = 20.0
+
+[node name="Q4Traits" type="Node2D" parent="." unique_id=567000065]
+
+[node name="SlowTower" parent="Q4Traits" unique_id=1060206201 instance=ExtResource("4_slow")]
+position = Vector2(740, 470)
+attack_range = 140.0
+fire_interval = 0.6
+
+[node name="SlowEnemy" parent="Q4Traits" unique_id=1161605423 instance=ExtResource("7_walker")]
+position = Vector2(830, 470)
+speed = 0.0
+max_health = 50.0
+
+[node name="SplashTower" parent="Q4Traits" unique_id=352106041 instance=ExtResource("5_splash")]
+position = Vector2(740, 610)
+attack_range = 140.0
+fire_interval = 0.8
+
+[node name="SplashMain" parent="Q4Traits" unique_id=1109837796 instance=ExtResource("7_walker")]
+position = Vector2(840, 610)
+speed = 0.0
+max_health = 50.0
+
+[node name="SplashNeighbor" parent="Q4Traits" unique_id=197915280 instance=ExtResource("7_walker")]
+position = Vector2(864, 610)
+speed = 0.0
+max_health = 50.0
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=665891755]
+
+[node name="Q1Title" type="Label" parent="UI" unique_id=1311683073]
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 600.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 22
+text = "1. 一般砲塔：砲彈撞牆消失"
+
+[node name="Q1Status" type="Label" parent="UI" unique_id=1184883357]
+offset_left = 24.0
+offset_top = 52.0
+offset_right = 600.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "狀態：測試中..."
+
+[node name="Q2Title" type="Label" parent="UI" unique_id=2078540337]
+offset_left = 664.0
+offset_top = 18.0
+offset_right = 1240.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 22
+text = "2. 彈跳砲塔：撞牆反彈一次打中怪"
+
+[node name="Q2Status" type="Label" parent="UI" unique_id=1634340520]
+offset_left = 664.0
+offset_top = 52.0
+offset_right = 1240.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "狀態：等待反彈命中..."
+
+[node name="Q3Title" type="Label" parent="UI" unique_id=1049637220]
+offset_left = 24.0
+offset_top = 378.0
+offset_right = 600.0
+offset_bottom = 408.0
+theme_override_font_sizes/font_size = 22
+text = "3. 彈跳上限：最多反彈一次（撞第二面牆消失）"
+
+[node name="Q3Status" type="Label" parent="UI" unique_id=1115894446]
+offset_left = 24.0
+offset_top = 412.0
+offset_right = 600.0
+offset_bottom = 438.0
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "狀態：測試中..."
+
+[node name="Q4Title" type="Label" parent="UI" unique_id=1982584300]
+offset_left = 664.0
+offset_top = 378.0
+offset_right = 1240.0
+offset_bottom = 408.0
+theme_override_font_sizes/font_size = 22
+text = "4. 掛件相容：緩速與範圍傷害生效"
+
+[node name="Q4Status" type="Label" parent="UI" unique_id=1295507736]
+offset_left = 664.0
+offset_top = 412.0
+offset_right = 1240.0
+offset_bottom = 438.0
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "狀態：等待掛件命中..."
